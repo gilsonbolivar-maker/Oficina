@@ -1,0 +1,83 @@
+# Compila o APK do repositório Zap220-App com a mesma chave de assinatura
+# do Oficina (segredos SINAL_ASSINATURA e SINAL_SENHA), para instalar por
+# cima do APK antigo no A35. Não mexe na pasta 220Sinal.
+# Publica em:
+# https://github.com/gilsonbolivar-maker/Oficina/releases/download/zap220-app-apk/zap220.apk
+name: APK do Zap220-App
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-zap220-app
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Buscar o código do Zap220-App
+        uses: actions/checkout@v4
+        with:
+          repository: gilsonbolivar-maker/Zap220-App
+          ref: main
+          path: app
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Montar a chave de assinatura
+        id: chave
+        env:
+          SINAL_ASSINATURA: ${{ secrets.SINAL_ASSINATURA }}
+          SINAL_SENHA: ${{ secrets.SINAL_SENHA }}
+        run: |
+          if [ -z "$SINAL_ASSINATURA" ] || [ -z "$SINAL_SENHA" ]; then
+            echo "tem=nao" >> "$GITHUB_OUTPUT"
+          else
+            echo "$SINAL_ASSINATURA" | base64 -d > "$RUNNER_TEMP/assinatura.jks"
+            echo "tem=sim" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sem a chave, não publica
+        if: steps.chave.outputs.tem == 'nao'
+        run: |
+          echo "::error::Faltam os segredos SINAL_ASSINATURA e SINAL_SENHA."
+          exit 1
+
+      - name: Compilar
+        if: steps.chave.outputs.tem == 'sim'
+        working-directory: app/android
+        env:
+          SINAL_ASSINATURA_ARQUIVO: ${{ runner.temp }}/assinatura.jks
+          SINAL_SENHA: ${{ secrets.SINAL_SENHA }}
+        run: gradle --no-daemon assemblePainelRelease
+
+      - name: Apagar a chave
+        if: always()
+        run: rm -f "$RUNNER_TEMP/assinatura.jks"
+
+      - name: Publicar o APK
+        if: steps.chave.outputs.tem == 'sim'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/android/app/build/outputs/apk/painel/release/app-painel-release.apk zap220.apk
+          codigo=$(python3 -c "import re; t=open('app/android/app/build.gradle').read(); print(re.search(r\"versionCode\\s+(\\d+)\", t).group(1))")
+          nome=$(python3 -c "import re; t=open('app/android/app/build.gradle').read(); print(re.search(r\"versionName\\s+'([^']+)'\", t).group(1))")
+          python3 -c "import json; json.dump({'versionCode':int('$codigo'),'versionName':'$nome','apk':'https://github.com/gilsonbolivar-maker/Oficina/releases/download/zap220-app-apk/zap220.apk'}, open('apk-versao.json','w'), separators=(',',':'))"
+          gh release delete zap220-app-apk --yes --cleanup-tag || true
+          gh release create zap220-app-apk zap220.apk apk-versao.json \
+            --repo gilsonbolivar-maker/Oficina \
+            --title "Zap/220 para Android v${nome}" \
+            --notes "APK do Zap/220 (versionCode ${codigo}, v${nome}): abre o site ao vivo https://gilsonbolivar-maker.github.io/Zap220-App/, escuta com a tela apagada e toca o alarme do aparelho. Mudanças no site chegam sozinhas. Instala por cima do APK antigo (mesmo pacote e mesma chave). Código: gilsonbolivar-maker/Zap220-App@$(git -C app rev-parse --short HEAD)." \
+            --target "main"
