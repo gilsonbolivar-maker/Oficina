@@ -100,7 +100,7 @@ jobs:
               resumo.append(f"- {apk}: {nome}, v{versao}, código {codigo}, pacote {pacote}")
           open('resumo.txt', 'w').write("\n".join(resumo))
           PY
-          gh release delete zap220-app-apk --yes --cleanup-tag || true
+          gh release delete zap220-app-apk --repo gilsonbolivar-maker/Oficina --yes --cleanup-tag || true
           gh release create zap220-app-apk zap220.apk aa220.apk aa410.apk aa170.apk aa160.apk apk-versao.json apk-versao-aa220.json apk-versao-aa410.json apk-versao-aa170.json apk-versao-aa160.json \
             --repo gilsonbolivar-maker/Oficina \
             --title "Zap/220 e apps dos operadores para Android" \
