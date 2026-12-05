@@ -1,12 +1,21 @@
-# Compila o APK do repositório Zap220-App com a mesma chave de assinatura
+# Compila os 5 APKs do repositório Zap220-App com a mesma chave de assinatura
 # do Oficina (segredos SINAL_ASSINATURA e SINAL_SENHA), para instalar por
-# cima do APK antigo no A35. Não mexe na pasta 220Sinal.
-# Publica em:
-# https://github.com/gilsonbolivar-maker/Oficina/releases/download/zap220-app-apk/zap220.apk
-name: APK do Zap220-App
+# cima dos APKs antigos no A35. Não mexe na pasta 220Sinal.
+# Publica em https://github.com/gilsonbolivar-maker/Oficina/releases/tag/zap220-app-apk
+#   zap220.apk  = painel Zap/220 (as 4 áreas)      pacote io.github.gilsonbolivar.sinal220
+#   aa220.apk   = app do operador da área 220      pacote io.github.gilsonbolivar.aa220
+#   aa410.apk   = app do operador da área 410      pacote io.github.gilsonbolivar.aa410
+#   aa170.apk   = app do operador da área 170      pacote io.github.gilsonbolivar.aa170
+#   aa160.apk   = app do operador da área 160      pacote io.github.gilsonbolivar.aa160
+name: APKs do Zap220-App (painel e operadores)
 
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch ou commit do Zap220-App'
+        default: 'main'
+        required: false
 
 permissions:
   contents: write
@@ -23,7 +32,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: gilsonbolivar-maker/Zap220-App
-          ref: main
+          ref: ${{ inputs.ref || 'main' }}
           path: app
 
       - uses: actions/setup-java@v4
@@ -60,24 +69,40 @@ jobs:
         env:
           SINAL_ASSINATURA_ARQUIVO: ${{ runner.temp }}/assinatura.jks
           SINAL_SENHA: ${{ secrets.SINAL_SENHA }}
-        run: gradle --no-daemon assemblePainelRelease
+        run: gradle --no-daemon assemblePainelRelease assembleAa220Release assembleAa410Release assembleAa170Release assembleAa160Release
 
       - name: Apagar a chave
         if: always()
         run: rm -f "$RUNNER_TEMP/assinatura.jks"
 
-      - name: Publicar o APK
+      - name: Publicar os APKs
         if: steps.chave.outputs.tem == 'sim'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/android/app/build/outputs/apk/painel/release/app-painel-release.apk zap220.apk
-          codigo=$(python3 -c "import re; t=open('app/android/app/build.gradle').read(); print(re.search(r\"versionCode\\s+(\\d+)\", t).group(1))")
-          nome=$(python3 -c "import re; t=open('app/android/app/build.gradle').read(); print(re.search(r\"versionName\\s+'([^']+)'\", t).group(1))")
-          python3 -c "import json; json.dump({'versionCode':int('$codigo'),'versionName':'$nome','apk':'https://github.com/gilsonbolivar-maker/Oficina/releases/download/zap220-app-apk/zap220.apk'}, open('apk-versao.json','w'), separators=(',',':'))"
+          saida=app/android/app/build/outputs/apk
+          base=https://github.com/gilsonbolivar-maker/Oficina/releases/download/zap220-app-apk
+          cp "$saida/painel/release/app-painel-release.apk" zap220.apk
+          for a in aa220 aa410 aa170 aa160; do
+            cp "$saida/$a/release/app-$a-release.apk" "$a.apk"
+          done
+          python3 - <<'PY'
+          import re, json
+          t = open('app/android/app/build.gradle').read()
+          base = 'https://github.com/gilsonbolivar-maker/Oficina/releases/download/zap220-app-apk'
+          resumo = []
+          for nome, apk, arq in [('painel','zap220.apk','apk-versao.json'),('aa220','aa220.apk','apk-versao-aa220.json'),('aa410','aa410.apk','apk-versao-aa410.json'),('aa170','aa170.apk','apk-versao-aa170.json'),('aa160','aa160.apk','apk-versao-aa160.json')]:
+              bloco = re.search(r'\b' + nome + r'\s*\{(.*?)\n        \}', t, re.S).group(1)
+              codigo = int(re.search(r"versionCode\s+(\d+)", bloco).group(1))
+              versao = re.search(r"versionName\s+'([^']+)'", bloco).group(1)
+              pacote = re.search(r"applicationId\s+'([^']+)'", bloco).group(1)
+              json.dump({'versionCode': codigo, 'versionName': versao, 'apk': base + '/' + apk}, open(arq, 'w'), separators=(',', ':'))
+              resumo.append(f"- {apk}: {nome}, v{versao}, código {codigo}, pacote {pacote}")
+          open('resumo.txt', 'w').write("\n".join(resumo))
+          PY
           gh release delete zap220-app-apk --yes --cleanup-tag || true
-          gh release create zap220-app-apk zap220.apk apk-versao.json \
+          gh release create zap220-app-apk zap220.apk aa220.apk aa410.apk aa170.apk aa160.apk apk-versao.json apk-versao-aa220.json apk-versao-aa410.json apk-versao-aa170.json apk-versao-aa160.json \
             --repo gilsonbolivar-maker/Oficina \
-            --title "Zap/220 para Android v${nome}" \
-            --notes "APK do Zap/220 (versionCode ${codigo}, v${nome}): abre o site ao vivo https://gilsonbolivar-maker.github.io/Zap220-App/, escuta com a tela apagada e toca o alarme do aparelho. Mudanças no site chegam sozinhas. Instala por cima do APK antigo (mesmo pacote e mesma chave). Código: gilsonbolivar-maker/Zap220-App@$(git -C app rev-parse --short HEAD)." \
+            --title "Zap/220 e apps dos operadores para Android" \
+            --notes "$(printf 'APKs do Zap220-App: abrem o site ao vivo https://gilsonbolivar-maker.github.io/Zap220-App/ (mudanças no site chegam sozinhas), escutam com a tela apagada e tocam o alarme do aparelho. Instalam por cima dos APKs antigos de mesmo pacote (mesma chave).\n\n%s\n\nCódigo: gilsonbolivar-maker/Zap220-App@%s.' "$(cat resumo.txt)" "$(git -C app rev-parse --short HEAD)")" \
             --target "main"
