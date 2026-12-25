@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6b2e4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Anamnese">
+<title>Anamnese Sexual · Ana Viana</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: acolhedor, discreto, clínico sem frieza
+   IDEA: uma ficha de consultório em papel bom, preenchida uma seção por vez
+   PICTURE: barra de progresso por seções e, no fim, réguas do perfil por área
+   COLOUR and TYPE: vinho profundo #6b2e4a, rosa-pó de apoio, fundo claro quente; Fraunces + Inter
+   LAYOUT: uma coluna calma de 640px; topo com nome da profissional, rodapé com botões grandes */
+:root{color-scheme:light dark;--bg:light-dark(#faf6f4,#17110f);--card:light-dark(#ffffff,#231a18);--ink:light-dark(#1d1416,#f1e8e6);--mute:light-dark(#6e5f63,#b7a6a9);--line:light-dark(#eadfdc,#3a2c2b);--vinho:light-dark(#6b2e4a,#d98aae);--rosa:light-dark(#f3e3e8,#3a2230);--alerta:light-dark(#a8432a,#f09a7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--vinho);color:light-dark(#fff,#17110f);padding:18px max(5vw,16px)}
+header b{font:600 22px/1.1 Fraunces,Georgia,serif;display:block}
+header span{font-size:14px;opacity:.85}
+main{max-width:640px;margin:0 auto;padding:22px 16px 120px}
+h1{font:600 clamp(28px,6vw,38px)/1.08 Fraunces,Georgia,serif;margin:6px 0 10px;text-wrap:balance}
+h2{font:600 22px/1.2 Fraunces,Georgia,serif;margin:24px 0 8px}
+p{margin:0 0 12px}.mute{color:var(--mute);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:0 0 14px}
+.q{margin:0 0 22px}.q>label,.q>.t{display:block;font-weight:600;margin-bottom:8px}
+.q .ajuda{font-size:14px;color:var(--mute);margin:-4px 0 8px}
+input[type=text],input[type=date],textarea{width:100%;font:16px Inter,sans-serif;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+.ops{display:flex;flex-wrap:wrap;gap:8px}
+.ops button{min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:15px Inter,sans-serif;cursor:pointer}
+.ops button[aria-pressed=true]{background:var(--vinho);border-color:var(--vinho);color:light-dark(#fff,#17110f);font-weight:600}
+.esc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.esc button{border-radius:10px;padding:8px 2px;font-size:13px;line-height:1.2}
+.esc button b{display:block;font-size:17px}
+.prog{display:flex;gap:4px;margin:0 0 14px}.prog i{flex:1;height:6px;border-radius:3px;background:var(--line)}.prog i.ok{background:var(--vinho)}
+.barra{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+.btn{min-height:48px;padding:10px 20px;border-radius:12px;border:0;font:600 16px Inter,sans-serif;cursor:pointer;background:var(--vinho);color:light-dark(#fff,#17110f)}
+.btn.sec{background:var(--rosa);color:var(--ink)}
+.btn:disabled{opacity:.4}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--vinho);outline-offset:2px}
+.lista button{display:flex;justify-content:space-between;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:8px;color:var(--ink);font:16px Inter,sans-serif;cursor:pointer;min-height:44px}
+.dom{margin:0 0 14px}.dom .top{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.dom .r{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:6px}.dom .r i{display:block;height:100%;background:var(--vinho)}
+.dom.alto .r i{background:var(--alerta)}.dom.alto .top span{color:var(--alerta)}
+.flag{border-left:4px solid var(--alerta);padding:8px 12px;background:var(--rosa);border-radius:0 10px 10px 0;margin:0 0 8px;font-size:15px}
+.resp{font-size:15px;border-top:1px solid var(--line);padding:8px 0}.resp b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.aviso{font-size:14px;color:var(--mute);border:1px dashed var(--line);border-radius:10px;padding:12px;margin-top:16px}
+.msg{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;display:none}
+@media (prefers-reduced-motion:no-preference){.card{animation:entra .25s ease}@keyframes entra{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header><b>Ana Viana</b><span>Sexologia e terapia · Anamnese sexual · <span data-versao></span></span></header>
+<main id="app"></main>
+<div class="barra" id="barra"></div>
+<div class="msg" id="msg"></div>
+<script src="app.js"></script>
+
+</body>
+</html>
